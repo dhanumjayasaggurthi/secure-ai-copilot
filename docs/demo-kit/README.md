@@ -1,64 +1,33 @@
-# Secure AI Software Project Copilot — Demo kit
-Group 1 | Software Engineering
+# Atlas Release Portal — business scenario demonstration
+Secure AI Software Project Copilot | Group 1 | Software Engineering
 
-This is a **demo overlay**, not a replacement for the course repository. The backend remains the actual `feature_dhanu` branch. The lightweight static UI is newly prepared specifically for the presentation; the React/TypeScript frontend planned in the course repository was not present on the reviewed branch. All Atlas documents are synthetic fixtures, not the team's actual course deliverables. No mock AI output or fake database is included.
+Atlas is a fictional enterprise software delivery project. All amounts, names, dates and delivery records in this folder are synthetic, not real financial or employee information. October and November 2026 are closed reporting periods. All amounts are USD.
 
-**Repository folder scope:** This folder contains the documentation and sample upload files from the demo kit. The optional `seed_demo.py` and `ui/` files referenced below are in the separately supplied full demo kit ZIP, not in this documentation folder. You can also upload these fixtures manually through the existing application or FastAPI Swagger UI.
-
-## 1. Start the existing backend (before the presentation)
-
-Prerequisites: Git, Docker Desktop with Compose v2, Python 3.10+, repository access, and an approved OpenAI-compatible provider supporting chat completions and 1536-dimensional embeddings.
-
+## Start the existing application before class
+From the repository root, enter backend. Copy .env.example to .env, configure an approved model provider and a strong random JWT secret, and keep EMBEDDING_DIMENSION=1536 for the default migration. Do not commit credentials. Use local-only Docker ports for a classroom environment.
 ```sh
-git clone --branch feature_dhanu https://github.com/dhanumjayasaggurthi/secure-ai-copilot.git
-cd secure-ai-copilot/backend
-```
-
-Copy `.env.example` to `.env` (`cp .env.example .env` on macOS/Linux, `Copy-Item .env.example .env` on PowerShell). Replace the JWT secret with a random 32+ character value (generate using `python -c "import secrets; print(secrets.token_urlsafe(48))"`). Configure MODEL_BASE_URL, MODEL_API_KEY, CHAT_MODEL and EMBEDDING_MODEL for your approved provider. Keep EMBEDDING_DIMENSION=1536 for the default migration. Never commit `.env`. The supplied compose config uses local demo database credentials; do not expose these services to the network. Bind ports to 127.0.0.1 in docker-compose.yml if the environment is shared (use `127.0.0.1:8000:8000` and `127.0.0.1:5432:5432`).
-
-```sh
+cd backend
 docker compose up --build -d
 docker compose ps
-docker compose logs --tail 60 api
-docker compose exec api python scripts/bootstrap_admin.py
-```
-
-If the bootstrap import fails, use `docker compose exec api python -m scripts.bootstrap_admin` from the backend working directory. Choose a demo-only admin email and strong password. Open http://localhost:8000/api/v1/health/ready and http://localhost:8000/docs. Readiness tests the database connection, not the model. A successful seed validates embeddings via actual ingestion.
-
-Verify PostgreSQL/pgvector independently:
-
-```sh
+docker compose exec api python -m scripts.bootstrap_admin
 docker compose exec db psql -U copilot -d copilot -c "SELECT extname, extversion FROM pg_extension WHERE extname='vector';"
-docker compose exec db psql -U copilot -d copilot -c "SELECT count(*) AS indexed_chunks FROM chunks;"
 ```
+Check http://localhost:8000/api/v1/health/ready and http://localhost:8000/docs. Database readiness does not verify the model provider. Rehearse uploads and queries.
 
-## 2. Seed sample project and roles
+## Upload only sample_project/ files
+Create a NEW project named Atlas Release Portal — Business Intelligence using a system administrator. Create or assign separate Product Owner, Scrum Master, Developer and QA accounts. Upload all 12 files as the administrator; do not use the administrator for the restricted-user comparison. Set access_scope and grant roles as follows.
 
-In a separate terminal, change into the extracted demo kit directory and run:
+| Files | Scope | Explicit role grants |
+|---|---|---|
+| 01, 07–12 | project | none |
+| 02, 03, 04 | restricted | product_owner |
+| 05, 06 | restricted | product_owner, scrum_master (separate grant per role) |
 
-```sh
-python seed_demo.py
-```
+Administrators and uploaders have privileged visibility under the current backend. The role grants use POST /api/v1/documents/{project_id}/{document_id}/permissions with {"role":"product_owner"} or {"role":"scrum_master"}. Upload via POST /api/v1/documents/{project_id} with file and access_scope multipart fields. Confirm each account's GET /api/v1/documents/{project_id} response before asking questions.
 
-Enter the administrator email/password and choose a strong demo-only password for the three newly created demo users. The script creates a unique Atlas project, accounts for Product Owner, Developer, and QA, assigns project memberships, uploads five shared sources and one restricted note as the administrator, grants the restricted note to Product Owners, and checks document visibility and forbidden workflow access. It prints usernames and project ID but never prints passwords. Reruns create a new project/accounts rather than altering existing project data. Keep the output available for the presentation. The seed script depends on working model embeddings; no data is faked if the provider fails.
+**Do not ingest README.md or QUESTIONS.md:** these are presenter-only instructions and answer keys, including restricted numbers. Do not import the entire GitHub repository into the demonstration project. These synthetic restricted fixtures are visible to repository readers; the demonstration tests application permissions, not GitHub confidentiality.
 
-## 3. Launch the visual demo UI
+Use a fresh project rather than reusing an old seeded project: old indexed documents will otherwise remain in PostgreSQL even after their GitHub files are removed. The earlier seed script and UI ZIP are not included in this folder and may still reference the superseded data; use the application interface or Swagger for manual ingestion.
 
-In the extracted demo kit directory:
-
-```sh
-python -m http.server 5173 --bind 127.0.0.1 --directory ui
-```
-
-Open http://localhost:5173. Sign in with the newly seeded Product Owner account, select the Atlas project, and open the knowledge panel. Switch to the Developer and QA accounts using Sign out / Sign in; alternatively open different browser tabs so each tab retains its own memory-only access token. Use the admin account separately for the audit history. The default CORS origins in the repository include http://localhost:5173; use localhost rather than 127.0.0.1 in the browser URL. If using the original team frontend, retain it instead and use the same fixtures and questions.
-
-## 4. Rehearse; do not build live
-
-- Confirm database and pgvector health, nonzero chunk count, working provider credentials and browser login.
-- Ask the primary Q&A prompt and verify citations manually; do not claim numerical accuracy or latency without measurement.
-- Verify the unique restricted marker is visible to the Product Owner but not QA. The QA document list must omit the restricted file and the citation list must not include it. Model prose alone is not proof.
-- On QA login, deliberately try the Product Owner workflow; expect HTTP 403.
-- Use Swagger at http://localhost:8000/docs as fallback if the UI is unavailable. If provider/network fails, show previously captured **real rehearsal evidence**, clearly labeled as such; do not present prerecorded output as live.
-- Do not upload real confidential data. Do not reset/delete Docker volumes before the demo.
-
-See DEMO_SCRIPT.md for exact timing and prompts. The UI and seed script were prepared against the reviewed API contracts but were not integration-tested against a live Docker stack in this environment.
+## Presenter flow
+Open QUESTIONS.md. Use Q1, Q2, Q3 security comparison, and Q4 in that order. Q5–Q7 are backup. Have PO, Developer and QA sessions prepared separately. Ask for Markdown tables to make the answers readable; if the UI renders plain text, use the returned JSON or readable source excerpts. Do not promise interactive charts or a dedicated financial calculation engine: the existing backend retrieves documents and generates text. Independently verify arithmetic and citations before class. No live integration run is claimed here.
